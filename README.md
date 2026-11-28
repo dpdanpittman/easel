@@ -122,6 +122,55 @@ Requirements: Linux with systemd, Python 3.11+ (standard library only), the `gh`
 6. For a wall monitor: `systemd/easel-browser.service` (a system unit: cage + Chromium on tty1 as your user; set the user and path).
 7. Optional: background agents (add `scripts/agents-hook.py` to Claude Code's hooks, see the script's docstring), the remote (`[remote] enabled = true`), screen power (`[power] enabled = true` and `systemd/easel-power.timer`).
 
+## GitHub access with an organisation App
+
+easel itself reads GitHub through the `gh` CLI's own login (`github.gh`, see Setup). A team that would rather not
+hand the board a person's login can give each organisation a GitHub App instead. This is the shape we use; the
+reasons are in the GitHub docs linked on each point.
+
+- **Why an App.** The CI pills read check runs (the last commit's `statusCheckRollup`). The check-run endpoints work
+  only with GitHub App tokens, not with fine-grained personal access tokens
+  (https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference).
+- **One private App per organisation**, created by an org owner under the organisation's settings, owned by and
+  installed on that organisation only. A private App can be installed only on the account that owns it, so an App
+  never reaches a second organisation
+  (https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/making-a-github-app-public-or-private).
+- **Repository permissions, all read-only:** Checks, Commit statuses, Pull requests, Actions (the workflow name shown
+  with a check) and Metadata (always included). Each permission and the endpoints it opens:
+  https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps . No webhook (untick Active),
+  no user authorization (no OAuth during installation), no other permission.
+- **One private key per person or machine.** An App can hold up to 25 private keys
+  (https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps).
+  Give every person or machine that runs a board its own key; never share one. Keep it in your password manager,
+  never in the repository or the settings file.
+- **Revoking.** To cut one person or machine off, an org owner opens the App's settings, Private keys, and deletes
+  that key; everyone else's key keeps working. (An App's last key can be deleted only after a new one exists.)
+- **Whose PRs.** The App reads every repository of its organisation. The board shows one person's work: set
+  `github.author` to your own GitHub login (not `@me`, which means the gh login).
+- **What the key does at run time.** A program holding the key signs a short JWT (RS256, the App ID as issuer) and
+  exchanges it for an installation token that lives one hour
+  (https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app).
+  easel does not do this exchange yet: its GitHub reader still needs a `gh` login. Until it does, keep the App ID,
+  installation ID and your key in your password manager; the item 17 framework's GitHub App adapter is one reader
+  that already uses them.
+
+## Burnt developers
+
+For coworkers in the burnt-labs and earn-os organisations. The org Apps already exist: `burnt-labs-kiosk-read`
+(installed on burnt-labs) and `earn-os-kiosk-read` (installed on earn-os), each with the read-only permissions above.
+They are shared org roles: nobody owns them personally.
+
+1. **Ask an org owner of each organisation for your own private key** on that organisation's App, plus the App ID
+   and the installation ID. One key per person and per machine: a second machine gets a second key. Never copy a
+   key between people or machines.
+2. **Store the three values** (App ID, installation ID, the whole private key PEM including its BEGIN and END lines)
+   in your work password manager, one item per App.
+3. **Point easel at the organisations and at yourself:** in `~/.config/easel/easel.toml`, `[github]` set
+   `orgs = ["burnt-labs", "earn-os"]` and `author = "<your GitHub login>"`. easel's reader itself still uses
+   `gh auth login` (see "GitHub access with an organisation App": it does not read an App key yet).
+4. **When you leave, or lose a machine:** tell an org owner; they delete that machine's key on both Apps. Nothing
+   else changes for anyone else.
+
 ## The notes file
 
 The notes file is a plain, append-only text file: the assistant (or you) adds to the end and never rewrites. It pairs with [Essence's sketchbook](https://github.com/dpdanpittman/essence/blob/main/docs/sketchbook.md): point `notes` at a sketchbook's `current.md`, where the assistant keeps what is in flight and the work list, and easel reads exactly two kinds of block from it. Any other append-only file in the same grammar works just as well. Everything else in the file is ignored.
