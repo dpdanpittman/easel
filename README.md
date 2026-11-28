@@ -158,7 +158,8 @@ reasons are in the GitHub docs linked on each point.
 
 For coworkers in the burnt-labs and earn-os organisations. The org Apps already exist: `burnt-labs-kiosk-read`
 (installed on burnt-labs) and `earn-os-kiosk-read` (installed on earn-os), each with the read-only permissions above.
-They are shared org roles: nobody owns them personally.
+They are shared org roles: nobody owns them personally. In only one of the two organisations? Ask for a key on
+that organisation's App only, and list only that organisation below; the board then shows that organisation alone.
 
 1. **Ask an org owner of each organisation for your own private key** on that organisation's App, plus the App ID
    and the installation ID. One key per person and per machine: a second machine gets a second key. Never copy a
@@ -166,7 +167,7 @@ They are shared org roles: nobody owns them personally.
 2. **Store the three values** (App ID, installation ID, the whole private key PEM including its BEGIN and END lines)
    in your work password manager, one item per App.
 3. **Point easel at the organisations and at yourself:** in `~/.config/easel/easel.toml`, `[github]` set
-   `orgs = ["burnt-labs", "earn-os"]` and `author = "<your GitHub login>"`. easel's reader itself still uses
+   `orgs = ["burnt-labs", "earn-os"]` (or just the one you are in) and `author = "<your GitHub login>"`. easel's reader itself still uses
    `gh auth login` (see "GitHub access with an organisation App": it does not read an App key yet).
 4. **When you leave, or lose a machine:** tell an org owner; they delete that machine's key on both Apps. Nothing
    else changes for anyone else.
